@@ -36,13 +36,29 @@ type Props = {
   onExit: () => void
 }
 
+const summaryText: Record<AprSessionSummary[keyof AprSessionSummary], string> =
+  {
+    Captured: 'Grabado',
+    'Not captured': 'Sin grabar',
+    Confirmed: 'Confirmado',
+    'Not confirmed': 'Sin confirmar',
+    Generated: 'Disponible',
+    'Not generated': 'Sin solicitar',
+    'Technical issue': 'No disponible por un problema técnico',
+    Ready: 'Disponible',
+    'Not requested': 'Sin solicitar',
+    'Not applicable': 'No corresponde',
+    Provided: 'Escrita',
+    'Not provided': 'Sin escribir',
+  }
+
 const summaryRows: { key: keyof AprSessionSummary; label: string }[] = [
-  { key: 'originalRecording', label: 'Original' },
+  { key: 'originalRecording', label: 'Primera grabación' },
   { key: 'originalTranscript', label: 'Texto confirmado' },
-  { key: 'latestRetry', label: 'Latest retry' },
+  { key: 'latestRetry', label: 'Último intento' },
   { key: 'technicalModelAudio', label: 'Audio temporal' },
   { key: 'controlledTechnicalFeedback', label: 'Ayuda controlada' },
-  { key: 'postFeedbackRetry', label: 'Retry posterior' },
+  { key: 'postFeedbackRetry', label: 'Intento después de la ayuda' },
   { key: 'writtenPractice', label: 'Práctica escrita' },
 ]
 
@@ -80,14 +96,14 @@ export function AprSessionClosure({
             id="apr-session-summary-heading"
             className="font-heading text-xl font-semibold"
           >
-            Resumen técnico de la sesión
+            Tu práctica de hoy
           </h2>
           <dl className="grid gap-3 sm:grid-cols-2">
             {summaryRows.map((row) => (
               <div key={row.key} className="rounded-lg border p-3">
                 <dt className="text-muted-foreground text-sm">{row.label}</dt>
                 <dd className="mt-1 font-medium break-words">
-                  {summary[row.key]}
+                  {summaryText[summary[row.key]]}
                 </dd>
               </div>
             ))}
@@ -95,7 +111,7 @@ export function AprSessionClosure({
         </section>
         <p className="text-muted-foreground text-sm">
           Puedes revisar tu reflexión, reiniciar con confirmación o salir al
-          módulo APR.
+          inicio de Primeira Conexão.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button type="button" variant="outline" onClick={onBackToReflection}>

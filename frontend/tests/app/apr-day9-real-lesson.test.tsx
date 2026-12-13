@@ -236,9 +236,7 @@ describe('APR Day 9 real lesson vertical slice', () => {
         'Audio temporal generado para pruebas. No es la grabación final de la Academia.'
       ).length
     ).toBeGreaterThan(0)
-    expect(
-      screen.queryByLabelText('Reproducción del audio temporal')
-    ).toBeNull()
+    expect(screen.queryByLabelText('Escuchar el modelo')).toBeNull()
     mockApiFetch.mockResolvedValueOnce(
       new Response('audio', {
         status: 200,
@@ -252,7 +250,7 @@ describe('APR Day 9 real lesson vertical slice', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Escuchar audio temporal' })
     )
-    await screen.findByLabelText('Reproducción del audio temporal')
+    await screen.findByLabelText('Escuchar el modelo')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(
@@ -267,7 +265,7 @@ describe('APR Day 9 real lesson vertical slice', () => {
       screen.getByText('Oi! Eu sou ________. Gosto de ________. E você?')
     ).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
-    expect(screen.getByText('Original protegido')).toBeDefined()
+    expect(screen.getByText('Primera grabación')).toBeDefined()
     fireEvent.click(
       screen.getByRole('button', { name: 'Usar lista de auto-revisión' })
     )
@@ -281,7 +279,7 @@ describe('APR Day 9 real lesson vertical slice', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Solicitar transcripción' })
     )
-    await screen.findByText('Borrador generado por máquina')
+    await screen.findByText('Borrador automático')
     const textarea = screen.getByLabelText('Texto revisado')
     fireEvent.change(textarea, {
       target: { value: 'Oi! Eu sou Ana. Gosto de café. E você?' },
@@ -320,7 +318,7 @@ describe('APR Day 9 real lesson vertical slice', () => {
         .confirmed_transcript
     ).toBe('Oi! Eu sou Ana. Gosto de café. E você?')
     fireEvent.click(screen.getByRole('button', { name: 'Grabar otro intento' }))
-    expect(screen.getByText('Latest retry separado')).toBeDefined()
+    expect(screen.getByText('Último intento')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     fireEvent.change(screen.getByLabelText(/¿Qué bloque te ayudó/), {
       target: { value: 'Hoy me ayudó E você? porque invita.' },
@@ -352,7 +350,7 @@ describe('APR Day 9 real lesson vertical slice', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(
       screen.getByText(
-        'Graba un Original o completa la práctica escrita antes de continuar.'
+        'Graba un primer intento o completa la práctica escrita antes de continuar.'
       )
     ).toBeDefined()
     fireEvent.click(

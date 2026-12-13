@@ -28,19 +28,11 @@ import {
   type AprSessionClosureContent,
   type AprSessionSummary,
 } from '@/components/apr/AprSessionClosure'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { apiFetch } from '@/lib/api'
 
-const APR_DISABLED_MESSAGE =
-  'The APR technical proof of concept is disabled in this environment.'
+const APR_DISABLED_MESSAGE = 'Esta práctica no está disponible en este momento.'
 
 type AprBaseStep = {
   step_id: string
@@ -277,9 +269,7 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
         setError(
           err instanceof Error && err.message === APR_DISABLED_MESSAGE
             ? APR_DISABLED_MESSAGE
-            : err instanceof Error
-              ? `Technical error loading APR lesson player: ${err.message}`
-              : 'Technical error loading APR lesson player.'
+            : 'No pudimos abrir la práctica. Intenta de nuevo más tarde.'
         )
       } finally {
         if (active) setLoading(false)
@@ -293,8 +283,9 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
   useEffect(() => {
     headingRef.current?.focus()
   }, [currentStepIndex, showSessionClosure])
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
       mountedRef.current = false
       abortTranscriptRequest('original')
       abortTranscriptRequest('latestRetry')
@@ -306,9 +297,8 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
       if (current.original) URL.revokeObjectURL(current.original.objectUrl)
       if (current.latestRetry)
         URL.revokeObjectURL(current.latestRetry.objectUrl)
-    },
-    []
-  )
+    }
+  }, [])
   function setTranscriptsState(next: AprTranscriptCollection) {
     transcriptsRef.current = next
     setTranscripts(next)
@@ -665,7 +655,7 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
     })
   }
   function formatDuration(seconds: number) {
-    return `${seconds.toFixed(1)} seconds`
+    return `${new Intl.NumberFormat('es', { maximumFractionDigits: 1 }).format(seconds)} s`
   }
   function restart() {
     if (
@@ -706,7 +696,7 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
   if (loading)
     return (
       <div role="status" className="rounded-lg border p-4 text-sm">
-        Loading APR Day 9 lesson…
+        Cargando la práctica…
       </div>
     )
   if (error)
@@ -800,22 +790,12 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
   return (
     <Card>
       <CardHeader>
-        <Badge className="w-fit" variant="secondary">
-          {manifest.content_status}
-        </Badge>
-        <CardTitle className="text-2xl sm:text-3xl">{manifest.title}</CardTitle>
-        <CardDescription>
-          {manifest.internal_title} · Version {manifest.version}
-        </CardDescription>
+        <CardTitle className="text-2xl sm:text-3xl">Primeira Conexão</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <section
-          aria-label="Lesson authorization"
-          className="rounded-lg border p-4 text-sm"
-        >
-          <p>{manifest.authorization_notice}</p>
-          <p>No autorizado para piloto ni lanzamiento público.</p>
-        </section>
+        <p className="text-muted-foreground text-sm">
+          Práctica interna. No disponible para el público.
+        </p>
         <div
           role="status"
           aria-live="polite"
@@ -881,20 +861,11 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
                     )
                 )}
               {currentStep.model_audio && (
-                <>
-                  <p className="text-sm font-medium">
-                    {currentStep.model_audio.disclosure}
-                  </p>
-                  <AprModelAudio
-                    state={modelAudio}
-                    modelAudioId={currentStep.model_audio.model_audio_id}
-                    intendedLanguage={currentStep.model_audio.language}
-                    isRequired={currentStep.model_audio.required}
-                    onGenerate={() =>
-                      requestModelAudio(currentStep.model_audio!)
-                    }
-                  />
-                </>
+                <AprModelAudio
+                  state={modelAudio}
+                  disclosure={currentStep.model_audio.disclosure}
+                  onGenerate={() => requestModelAudio(currentStep.model_audio!)}
+                />
               )}
             </div>
           )}
@@ -990,30 +961,29 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
               </section>
               {recordingWarning && (
                 <p role="alert" className="text-destructive text-sm">
-                  Graba un Original o completa la práctica escrita antes de
-                  continuar.
+                  Graba un primer intento o completa la práctica escrita antes
+                  de continuar.
                 </p>
               )}
               {recordingAttempts.original && (
                 <section
-                  aria-label="Original attempt"
+                  aria-label="Primera grabación"
                   className="space-y-2 rounded-lg border p-4"
                 >
-                  <h3 className="font-medium">Original protegido</h3>
+                  <h3 className="font-medium">Primera grabación</h3>
                   <audio
                     controls
                     preload="metadata"
                     src={recordingAttempts.original.objectUrl}
-                    aria-label="Original attempt playback"
+                    aria-label="Escuchar la primera grabación"
                   />
                   <p className="text-muted-foreground text-sm">
-                    Formato: {recordingAttempts.original.mimeType}. Duración
-                    aproximada:{' '}
+                    Duración aproximada:{' '}
                     {formatDuration(recordingAttempts.original.durationSeconds)}
                     .
                   </p>
                   <AprTranscriptDraft
-                    attemptLabel="Original"
+                    attemptLabel="Primera grabación"
                     state={transcripts.original}
                     onGenerate={() => requestTranscriptDraft('original')}
                     onWorkingChange={(value) =>
@@ -1059,18 +1029,18 @@ export function AprLessonPlayer({ endpoint }: { endpoint: string }) {
               )}
               {recordingAttempts.latestRetry && (
                 <section
-                  aria-label="Latest retry"
+                  aria-label="Último intento"
                   className="space-y-2 rounded-lg border p-4"
                 >
-                  <h3 className="font-medium">Latest retry separado</h3>
+                  <h3 className="font-medium">Último intento</h3>
                   <audio
                     controls
                     preload="metadata"
                     src={recordingAttempts.latestRetry.objectUrl}
-                    aria-label="Latest retry playback"
+                    aria-label="Escuchar el último intento"
                   />
                   <AprTranscriptDraft
-                    attemptLabel="Latest retry"
+                    attemptLabel="Último intento"
                     state={transcripts.latestRetry}
                     onGenerate={() => requestTranscriptDraft('latestRetry')}
                     onWorkingChange={(value) =>

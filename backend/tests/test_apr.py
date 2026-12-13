@@ -754,6 +754,10 @@ async def test_apr_lesson_manifest_day9_model_audio_contract(
         "disclosure": "Audio temporal generado para pruebas. No es la grabación final de la Academia.",
     }
     assert information_step["model_script"] == SERVER_CONTROLLED_MODEL_AUDIO_TEXT
+    assert {
+        information_step[key]["content_id"]
+        for key in ("spanish_bridge", "pronunciation_guidance", "pragmatic_guidance")
+    }.issubset(information_step["content_ids"])
     assert information_step["controlled_transcript"] == SERVER_CONTROLLED_MODEL_AUDIO_TEXT
 
     recording_step = manifest["steps"][3]

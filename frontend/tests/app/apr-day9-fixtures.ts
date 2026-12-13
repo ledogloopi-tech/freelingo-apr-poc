@@ -75,6 +75,7 @@ export function day9Manifest() {
           'APR-TXT-R1-RM01-L01-D9-TR-001',
           'APR-BRG-R1-RM01-L01-D9-001',
           'APR-PRN-R1-RM01-L01-D9-001',
+          'APR-CNT-R1-RM01-L01-D9-PRG-001',
           'APR-AUD-R1-RM01-L01-D9-TMP-001',
         ],
         model_script: 'Oi! Eu sou a Marina. Gosto de música. E você?',

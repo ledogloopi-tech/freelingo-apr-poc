@@ -57,7 +57,7 @@ function stopStream(stream: MediaStream | null): void {
 }
 
 function formatElapsed(seconds: number): string {
-  return `${seconds.toFixed(1)} seconds`
+  return `${new Intl.NumberFormat('es', { maximumFractionDigits: 1 }).format(seconds)} s`
 }
 
 function recorderIsActive(recorder: MediaRecorder): boolean {
@@ -72,7 +72,7 @@ export function AprAudioRecorder({
   const [state, setState] = useState<RecorderState>('idle')
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [message, setMessage] = useState(
-    'La grabadora está lista. El micrófono se pedirá solo cuando lo indiques.'
+    'Cuando empieces, te pediremos acceso al micrófono.'
   )
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -244,7 +244,9 @@ export function AprAudioRecorder({
         })
         if (!mountedRef.current) return
         setState('ready')
-        setMessage('Grabación de práctica capturada solo para esta sesión.')
+        setMessage(
+          'Tu grabación está lista. Solo se conserva durante esta sesión.'
+        )
       }
 
       if (!isActiveSession(session)) {
@@ -305,9 +307,6 @@ export function AprAudioRecorder({
   return (
     <div className="space-y-4 rounded-lg border p-4">
       <div role="status" aria-live="polite" className="space-y-1 text-sm">
-        <p className="font-medium">
-          Estado de grabación: {state.replace('_', ' ')}
-        </p>
         <p>{message}</p>
         {(isRecording || elapsedSeconds > 0) && (
           <p>Tiempo grabado: {formatElapsed(elapsedSeconds)}</p>

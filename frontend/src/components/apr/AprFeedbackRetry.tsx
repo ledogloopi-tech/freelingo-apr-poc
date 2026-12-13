@@ -127,8 +127,8 @@ export function AprFeedbackRetry({
           <p>{state.response.uncertainty}</p>
           <p>
             {state.postFeedbackRetryCaptured
-              ? 'Latest retry capturado.'
-              : 'El retry sigue siendo opcional.'}
+              ? 'Tu nuevo intento está listo.'
+              : 'Puedes intentarlo de nuevo si te sirve.'}
           </p>
         </div>
       )}

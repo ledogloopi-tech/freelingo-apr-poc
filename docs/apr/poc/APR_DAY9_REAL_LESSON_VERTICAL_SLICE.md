@@ -16,7 +16,7 @@ The learner transformation is: “With guided support, the learner begins a firs
 ## Implementation base and branch
 - Base commit: `3909f8372f0681765ef5738ae3b85a698d0a5413`
 - Base identity: Day 8 session-closure merge
-- Branch: `codex/apr-day9-real-lesson-vertical-slice`
+- Draft [PR #9](https://github.com/ledogloopi-tech/freelingo-apr-poc/pull/9) branch: `codex/implement-apr-day-9-lesson-slice`
 
 ## Manifest identity
 - Lesson ID: `APR-R1-RM-01-L01`
@@ -40,6 +40,7 @@ The learner transformation is: “With guided support, the learner begins a firs
 - `APR-TXT-R1-RM01-L01-D9-TR-001`
 - `APR-INT-R1-RM01-L01-D9-REC-001`
 - `APR-PRN-R1-RM01-L01-D9-001`
+- `APR-CNT-R1-RM01-L01-D9-PRG-001`
 - `APR-PRM-R1-RM01-L01-D9-SPK-001`
 - `APR-FBK-R1-RM01-L01-D9-001`
 - `APR-PRM-R1-RM01-L01-D9-RTY-001`
@@ -64,7 +65,7 @@ The learner transformation is: “With guided support, the learner begins a firs
 - Added machine-readable `feedback_case` to the feedback response.
 
 ## Deterministic feedback rules
-The backend uses conservative, content-specific normalization and classification. It recognizes only approved greeting, self-identification, preference, and invitation forms for this bounded Practice. It prioritizes Spanish-shaped `me gusta`, then `gosto` without `de`, then missing-component classification, and falls back to uncertain without calling the learner incorrect.
+The backend uses conservative, content-specific normalization and classification. It recognizes only approved greeting, self-identification, preference, and invitation forms for this bounded Practice. It prioritizes Spanish-shaped `me gusta`. It recognizes `Gosto de música`, `Gosto muito de música`, and `Eu gosto bastante de cinema` as preference forms. It only gives the missing-`de` cue for the bounded lesson example `Gosto música` (including optional `Eu`); ambiguous `gosto` forms receive neutral guidance, not a correction. Missing-component feedback remains content-specific.
 
 ## Written Practice alternative
 The written alternative is intentionally selected by the learner, session-only, limited to 240 characters, and can satisfy the Step 4 gate when non-empty. It is not oral performance, spoken Evidence, pronunciation proof, or formal equivalent Evidence.
@@ -105,37 +106,18 @@ TTS and STT depend on configured providers. Their failures are treated as techni
 ## Final implementation commit
 Final commit SHA is reported in the final implementation report because embedding a Git commit's own SHA in tracked content changes that SHA.
 
-## Regression correction update
+## Final-audit corrections
 
-### Recovery path used
-Rule A was used during the regression-correction resume. The rehydrated `work` branch at `9cd47380b8dc7b2749e7de103d2917cd71e38035` contained the complete approved Day 9 implementation, including `APR-R1-RM01-L01-D9`, `1.0.0-day9-controlled-slice`, the exact Portuguese model, Day 9 documentation, and the Day 9 frontend test. No reset, bundle import, or patch application was performed. The branch was renamed to `codex/apr-day9-real-lesson-vertical-slice` because the desired branch name did not already exist locally.
+- Restored Days 1–8 behavior tests using the current lesson fixture and labels. They cover protected boundaries, absence of inherited learning/billing calls, permission and recorder cleanup, the recording deadline and MIME fallbacks, exact Original/retry transcription requests, text confirmation, duplicate and stale request handling, safe audio URL cleanup, optional feedback and retry, Strict Mode, reflection, Restart, and Exit.
+- Restored mounted-state initialization on effect setup so development-mode remounts do not discard valid audio, transcription, or feedback responses. Cancellation and stale-response checks remain active.
+- Replaced learner-visible prototype IDs, file metadata, and raw statuses with Spanish labels. The module entry opens the private practice. The approved model, prompts, session-only disclosures, and academic nonclaims are unchanged.
+- Added the pragmatic guidance ID to the information step and the register above. Backend validation checks the information blocks are registered.
+- No transfer workflow, refresh marker, final human audio, or new persistence is included.
 
-### Migrated legacy frontend suites
-The focused APR frontend regression files were migrated from placeholder-era English labels and placeholder schema fixtures to the approved Day 9 contract:
+## Validation and merge gate
 
-- `apr-primeira-conexao.test.tsx` now validates the Day 9 module status, protected APR API call, feature-flag 404 behavior, and absence of unrelated app calls.
-- `apr-lesson-player.test.tsx` now validates manifest identity, five-step order, controlled IDs, Step navigation, recognition gating, written Practice gating, reflection preservation, protected Original, replaceable Latest retry, restart cleanup, and placeholder absence.
-- `apr-audio-recorder.test.tsx` now validates learner-action microphone permission, capture, stream cleanup, unmount suppression, and Day 9 microphone-failure recovery copy.
-- `apr-transcript-confirmation.test.tsx` now validates optional transcription, explicit request, editable machine draft, explicit confirmation, Original/latest retry transcript separation, and technical failure continuation.
-- `apr-model-audio.test.tsx` now validates Step 2 temporary model audio, explicit request, server-controlled ID, no autoplay, object URL revocation, and TTS failure continuation.
-- `apr-feedback-retry.test.tsx` now validates no unconfirmed machine-draft submission, static self-check without backend feedback, confirmed-transcript feedback request body and revision, non-scoring/non-Evidence guidance, feedback failure continuation, and optional retry separation.
-- `apr-session-closure.test.tsx` now validates approved closure copy, no Completion/Progress/Evidence request, cancelled Restart preservation, confirmed Restart cleanup, and Exit routing.
-- `apr-day9-real-lesson.test.tsx` remains the broad approved Day 9 vertical-slice integration test.
+- Candidate local validation: 86 APR backend tests on Python 3.14, 59 focused APR frontend tests across 8 files, plus Ruff, frontend ESLint, TypeScript, and formatting checks. These are automated checks, not the iPhone walkthrough.
 
-### Placeholder-only assertions replaced
-Assertions whose sole purpose was to prove placeholder English content or technical-placeholder metadata existed were replaced with assertions that approved Day 9 content is present and placeholder content is absent. Obsolete labels such as English `Continue`, technical model-audio copy, technical feedback copy, and technical closure copy were migrated to the approved Spanish Day 9 learner-facing contract.
-
-### Preserved Days 1–8 guarantees
-The migrated suite continues to protect authentication-facing API boundaries, APR feature-flag behavior, five-step structure, single-choice gating, Original/retry separation, session-only recording state, microphone action gating, MediaRecorder/MediaStream cleanup, object-URL revocation, optional transcription, editable and confirmable transcript drafts, optional model audio, no autoplay, optional feedback, confirmed-transcript-only feedback, retry optionality, reflection preservation, Restart behavior, Exit routing, closure nonclaims, and absence of Evidence/Progress/Completion requests.
-
-### Final focused frontend totals
-The complete focused APR frontend command passed with 8 test files and 19 tests: zero failed files and zero failed tests.
-
-### Backend execution limitation
-`ruff check app/apr tests/test_apr.py` passed. Backend pytest was attempted locally but could not execute because this workspace runs Python 3.12 while the repository uses Python 3.14 syntax; collection fails before tests run on multi-exception `except` syntax.
-
-### Production-build environmental limitation
-`npm run build` remains blocked by non-Day-9 environment/project issues: Google Fonts fetch failures in the Codex environment and missing `messages/en.json` resolution from `src/i18n/request.ts`.
-
-### Corrective commit
-To be recorded in the final correction report after committing: `PENDING_CORRECTIVE_COMMIT_SHA`.
+- The [GitHub checks for the feedback-only commit](https://github.com/ledogloopi-tech/freelingo-apr-poc/commit/832059cb6961f9491e9985e07b87dd54dc3ee724/checks) passed on Python 3.14 and the APR frontend workflow.
+- For the current candidate, run the same focused GitHub checks (Python 3.14 backend pytest; frontend lint, typecheck, and APR Vitest suites) and use the [draft PR checks](https://github.com/ledogloopi-tech/freelingo-apr-poc/pull/9/checks) as the source of truth for its latest head.
+- The private, authenticated iPhone walkthrough in [the Founder test guide](APR_DAY9_FOUNDER_TEST_GUIDE.md) is still required; no pilot or public release is authorized. Use a private staging deployment with HTTPS and configured audio services; do not publish the prototype to obtain a preview. Keep the PR draft and unmerged until the walkthrough and final audit pass.

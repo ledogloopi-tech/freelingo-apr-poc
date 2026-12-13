@@ -45,15 +45,19 @@ beforeEach(() => {
 })
 async function renderLesson() {
   mockApiFetch.mockResolvedValueOnce(jsonResponse(day9Manifest()))
-  render(<AprLessonPlayer endpoint={endpoint} />)
+  const view = render(<AprLessonPlayer endpoint={endpoint} />)
   await screen.findByText('Entrar en la conexión')
+  return view
 }
 
 describe('APR Day 9 lesson player shell', () => {
   it('renders manifest identity, five-step order, controlled IDs, and approved content with placeholder absent', async () => {
     await renderLesson()
-    expect(screen.getByText('approved-day9-instructional-slice')).toBeDefined()
-    expect(screen.getByText(/1.0.0-day9-controlled-slice/)).toBeDefined()
+    expect(
+      screen.queryByText(
+        /approved-day9-instructional-slice|Day 9 Controlled|1\.0\.0-day9/
+      )
+    ).toBeNull()
     expect(screen.queryByText(/Technical placeholder lesson/)).toBeNull()
     const manifest = day9Manifest()
     expect(manifest.content_package_id).toBe('APR-R1-RM01-L01-D9')
@@ -95,7 +99,7 @@ describe('APR Day 9 lesson player shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(
       screen.getByText(
-        'Graba un Original o completa la práctica escrita antes de continuar.'
+        'Graba un primer intento o completa la práctica escrita antes de continuar.'
       )
     ).toBeDefined()
     fireEvent.click(
@@ -123,14 +127,103 @@ describe('APR Day 9 lesson player shell', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
-    expect(screen.getByText('Original protegido')).toBeDefined()
+    expect(screen.getByText('Primera grabación')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Grabar otro intento' }))
-    expect(screen.getByText('Latest retry separado')).toBeDefined()
+    expect(screen.getByText('Último intento')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Grabar otro intento' }))
-    expect(screen.getByText('Original protegido')).toBeDefined()
+    expect(screen.getByText('Primera grabación')).toBeDefined()
     vi.mocked(window.confirm).mockReturnValueOnce(true)
     fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
     expect(URL.revokeObjectURL).toHaveBeenCalled()
     expect(await screen.findByText('Entrar en la conexión')).toBeDefined()
+  })
+
+  it('revokes retained object URLs on immediate unmount after captures', async () => {
+    const { unmount } = await renderLesson()
+
+    await screen.findByText('Paso 1 de 5.')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(
+      screen.getByRole('radio', { name: /Comparte algo verdadero y termina/ })
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    const originalSrc = screen
+      .getByLabelText('Escuchar la primera grabación')
+      .getAttribute('src')
+
+    unmount()
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(originalSrc)
+  })
+
+  it('revokes original and latest retry on unmount and only replaced retry during replacement', async () => {
+    const { unmount } = await renderLesson()
+
+    await screen.findByText('Paso 1 de 5.')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(
+      screen.getByRole('radio', { name: /Comparte algo verdadero y termina/ })
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    const originalSrc = screen
+      .getByLabelText('Escuchar la primera grabación')
+      .getAttribute('src')
+    fireEvent.click(screen.getByRole('button', { name: 'Grabar otro intento' }))
+    const firstRetrySrc = screen
+      .getByLabelText('Escuchar el último intento')
+      .getAttribute('src')
+    fireEvent.click(screen.getByRole('button', { name: 'Grabar otro intento' }))
+    const latestRetrySrc = screen
+      .getByLabelText('Escuchar el último intento')
+      .getAttribute('src')
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(firstRetrySrc)
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(originalSrc)
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(latestRetrySrc)
+
+    unmount()
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(3)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(originalSrc)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(latestRetrySrc)
+  })
+
+  it('does not revoke retained URLs on cancelled Restart and does not double revoke after confirmed Restart', async () => {
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.stubGlobal('confirm', confirm)
+    const { unmount } = await renderLesson()
+
+    await screen.findByText('Paso 1 de 5.')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(
+      screen.getByRole('radio', { name: /Comparte algo verdadero y termina/ })
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    const originalSrc = screen
+      .getByLabelText('Escuchar la primera grabación')
+      .getAttribute('src')
+    fireEvent.click(screen.getByRole('button', { name: 'Grabar otro intento' }))
+    const retrySrc = screen
+      .getByLabelText('Escuchar el último intento')
+      .getAttribute('src')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(originalSrc)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(retrySrc)
+
+    unmount()
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
   })
 })

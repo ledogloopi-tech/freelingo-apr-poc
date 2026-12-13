@@ -71,6 +71,7 @@ ENTER_THE_CONNECTION_LESSON = AprLessonManifest(
                 "APR-TXT-R1-RM01-L01-D9-TR-001",
                 "APR-BRG-R1-RM01-L01-D9-001",
                 "APR-PRN-R1-RM01-L01-D9-001",
+                "APR-CNT-R1-RM01-L01-D9-PRG-001",
                 TEMPORARY_AUDIO_ID,
             ],
             model_script=MODEL_SCRIPT,

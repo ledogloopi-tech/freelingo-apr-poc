@@ -67,6 +67,24 @@ describe('APR Day 9 session closure', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByText('Tu práctica está lista para cerrar')).toBeDefined()
     expect(screen.getByText(/Esto no genera una nota/)).toBeDefined()
+    expect(screen.getByText('Tu práctica de hoy')).toBeInTheDocument()
+    expect(
+      screen.getByText('Primera grabación').parentElement
+    ).toHaveTextContent('Grabado')
+    expect(screen.getByText('Último intento').parentElement).toHaveTextContent(
+      'Sin grabar'
+    )
+    expect(
+      screen.queryByText(
+        /Captured|Not requested|Technical issue|Not applicable/
+      )
+    ).toBeNull()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Volver a la reflexión' })
+    )
+    expect(screen.getByLabelText(/¿Qué bloque te ayudó/)).toHaveValue(
+      'Hoy me ayudó E você? porque invita.'
+    )
     const urls = mockApiFetch.mock.calls.map(([url]) => String(url))
     expect(urls.some((url) => /completion|progress|evidence/i.test(url))).toBe(
       false

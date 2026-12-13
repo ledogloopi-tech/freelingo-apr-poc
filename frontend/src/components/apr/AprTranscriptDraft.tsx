@@ -49,9 +49,9 @@ export function AprTranscriptDraft({
   return (
     <section
       className="space-y-3 rounded-lg border p-4"
-      aria-label={`${attemptLabel} transcript draft`}
+      aria-label={`Transcripción: ${attemptLabel}`}
     >
-      <h4 className="font-medium">{attemptLabel} transcript review</h4>
+      <h4 className="font-medium">Transcripción: {attemptLabel}</h4>
       <p className="text-muted-foreground text-sm">
         La transcripción es una ayuda técnica. Puede equivocarse y no evalúa tu
         portugués.
@@ -61,8 +61,7 @@ export function AprTranscriptDraft({
       </Button>
       {isRequesting && (
         <p role="status" aria-live="polite" className="text-sm">
-          Generando transcripción para {attemptLabel}. La reproducción sigue
-          disponible.
+          Generando la transcripción. La reproducción sigue disponible.
         </p>
       )}
       {state.status === 'technical_error' && (
@@ -79,7 +78,7 @@ export function AprTranscriptDraft({
       {hasDraft && (
         <div className="space-y-3">
           <div className="rounded-md border p-3 text-sm">
-            <p className="font-medium">Borrador generado por máquina</p>
+            <p className="font-medium">Borrador automático</p>
             <p>{state.machineDraft}</p>
           </div>
           <p className="text-sm">

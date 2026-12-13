@@ -34,19 +34,11 @@ export function createEmptyModelAudioState(): AprModelAudioState {
 
 type Props = {
   state: AprModelAudioState
-  modelAudioId: string
-  intendedLanguage: string
-  isRequired: boolean
+  disclosure: string
   onGenerate: () => void
 }
 
-export function AprModelAudio({
-  state,
-  modelAudioId,
-  intendedLanguage,
-  isRequired,
-  onGenerate,
-}: Props) {
+export function AprModelAudio({ state, disclosure, onGenerate }: Props) {
   const isRequesting = state.status === 'requesting'
   const hasAudio = state.status === 'ready' && state.objectUrl
 
@@ -56,20 +48,11 @@ export function AprModelAudio({
       aria-labelledby="apr-model-audio-heading"
     >
       <h3 id="apr-model-audio-heading" className="font-medium">
-        Audio temporal de modelo
+        Modelo de audio
       </h3>
+      <p className="text-muted-foreground text-sm">{disclosure}</p>
       <p className="text-muted-foreground text-sm">
-        Audio temporal generado para pruebas. No es la grabación final de la
-        Academia.
-      </p>
-      <p className="text-muted-foreground text-sm">
-        El audio se solicita solo cuando tú lo pides. El servidor usa el texto
-        aprobado; no envías texto libre.
-      </p>
-      <p className="text-muted-foreground text-sm">
-        Idioma del modelo: {intendedLanguage}. El audio es{' '}
-        {isRequired ? 'obligatorio' : 'opcional'} y permanece solo durante esta
-        sesión.
+        Puedes continuar sin escucharlo.
       </p>
       <Button type="button" onClick={onGenerate} disabled={isRequesting}>
         {hasAudio
@@ -94,25 +77,13 @@ export function AprModelAudio({
       )}
       {hasAudio && (
         <div className="space-y-2 rounded-md border p-3 text-sm">
-          <p className="font-medium">Reproducción del audio temporal</p>
+          <p className="font-medium">Escuchar el modelo</p>
           <audio
             controls
             preload="metadata"
             src={state.objectUrl}
-            aria-label="Reproducción del audio temporal"
+            aria-label="Escuchar el modelo"
           />
-          <p>ID de audio: {modelAudioId}</p>
-          <p>Estado técnico: {state.metadata?.status}</p>
-          <p>Idioma: {state.metadata?.language}</p>
-          <p>
-            Tipo MIME:{' '}
-            {state.mimeType === 'unknown' ? 'Unknown' : state.mimeType}
-          </p>
-          <p>Tamaño aproximado: {state.byteSize} bytes.</p>
-          <p>
-            Audio temporal generado para pruebas. No es la grabación final de la
-            Academia.
-          </p>
         </div>
       )}
     </section>
