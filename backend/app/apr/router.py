@@ -169,12 +169,27 @@ def _has_phrase(normalized: str, phrase: str) -> bool:
     return re.search(rf"(^|\s){re.escape(phrase)}($|\s)", normalized) is not None
 
 
+# This lesson recognizes a small set of patterns, not general Portuguese grammar.
+_APR_GOSTO_WITH_DE = re.compile(
+    r"\bgosto (?:(?:muito|bastante|mesmo|especialmente|tambem|realmente) )?de [a-z]"
+)
+_APR_GOSTO_MUSICA_WITHOUT_DE = re.compile(r"(?:eu )?gosto musica")
+
+
 def _classify_confirmed_transcript(transcript: str) -> str:
     normalized = _normalize_apr_text(transcript)
     if _has_phrase(normalized, "me gusta"):
         return "spanish-me-gusta"
-    if _has_phrase(normalized, "gosto") and not _has_phrase(normalized, "gosto de"):
-        return "preference-missing-de"
+    clauses = [
+        _normalize_apr_text(clause) for clause in re.split(r"[.!?;:\n]+", transcript)
+    ]
+    gosto_with_de = any(_APR_GOSTO_WITH_DE.search(clause) for clause in clauses)
+    other_preference = any(_has_phrase(normalized, phrase) for phrase in ("adoro", "curto"))
+    preference = gosto_with_de or other_preference
+    if not preference and _has_phrase(normalized, "gosto"):
+        if any(_APR_GOSTO_MUSICA_WITHOUT_DE.fullmatch(clause) for clause in clauses):
+            return "preference-missing-de"
+        return "uncertain"
 
     greeting = any(
         _has_phrase(normalized, phrase)
@@ -182,9 +197,6 @@ def _classify_confirmed_transcript(transcript: str) -> str:
     )
     identification = any(
         _has_phrase(normalized, phrase) for phrase in ["eu sou", "sou", "meu nome e", "eu me chamo"]
-    )
-    preference = any(
-        _has_phrase(normalized, phrase) for phrase in ["gosto de", "eu gosto de", "adoro", "curto"]
     )
     invitation = any(
         _has_phrase(normalized, phrase)

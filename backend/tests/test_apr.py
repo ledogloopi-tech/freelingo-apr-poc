@@ -949,6 +949,47 @@ async def test_apr_feedback_returns_controlled_no_store_response_without_writes_
     assert await db_session.scalar(select(func.count()).select_from(Progress)) == progress_before
 
 
+FEEDBACK_PREFERENCE_CASES = [
+    ("Gosto de música.", "all-components"),
+    ("Gosto muito de música.", "all-components"),
+    ("Eu gosto bastante de cinema.", "all-components"),
+    ("Também gosto de cinema.", "all-components"),
+    ("Adoro cinema.", "all-components"),
+    ("Gosto música.", "preference-missing-de"),
+    ("Eu gosto música.", "preference-missing-de"),
+    ("Gosto.", "uncertain"),
+    ("Gosto muito.", "uncertain"),
+    ("Gosto de.", "uncertain"),
+    ("Gosto. De vez em quando eu canto.", "uncertain"),
+    ("Gosto é de viajar.", "uncertain"),
+    ("Gosto da música.", "uncertain"),
+    ("Tenho bom gosto.", "uncertain"),
+    ("Gosto de música. Me gusta el cine.", "spanish-me-gusta"),
+    ("Leio muito.", "preference-missing"),
+]
+
+
+@pytest.mark.parametrize(("preference", "expected"), FEEDBACK_PREFERENCE_CASES)
+async def test_apr_feedback_classifies_only_bounded_preference_patterns(
+    client, test_user, monkeypatch, preference, expected
+):
+    _user, headers = test_user
+    monkeypatch.setattr(settings, "APR_POC_ENABLED", True)
+
+    res = await client.post(
+        FEEDBACK_URL,
+        headers=headers,
+        json=feedback_payload(confirmed_transcript=f"Oi! Eu sou Ana. {preference} E você?"),
+    )
+
+    assert res.status_code == 200
+    assert res.headers["Cache-Control"] == "no-store"
+    result = res.json()
+    assert result["feedback_case"] == expected
+    assert result["authorized_as_academic_feedback"] is False
+    assert result["authorized_as_evidence"] is False
+
+
 async def test_apr_feedback_unexpected_failure_is_sanitized_without_writes(
     client, test_user, db_session, monkeypatch
 ):
