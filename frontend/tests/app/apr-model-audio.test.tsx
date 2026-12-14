@@ -76,6 +76,10 @@ describe('APR Day 9 model audio', () => {
     )
     const audio = await screen.findByLabelText('Escuchar el modelo')
     expect(audio).not.toHaveAttribute('autoplay')
+    fireEvent.loadedMetadata(audio)
+    expect((audio as HTMLAudioElement).defaultPlaybackRate).toBe(0.8)
+    expect((audio as HTMLAudioElement).playbackRate).toBe(0.8)
+    expect((audio as HTMLAudioElement).preservesPitch).toBe(true)
     expect(JSON.parse(mockApiFetch.mock.calls[1][1].body)).toEqual({
       model_audio_id: modelAudioId,
     })
@@ -91,6 +95,13 @@ describe('APR Day 9 model audio', () => {
     await waitFor(() =>
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:model:5')
     )
+    await waitFor(() =>
+      expect(playback()).toHaveAttribute('src', 'blob:model:3')
+    )
+    const regenerated = playback() as HTMLAudioElement
+    regenerated.playbackRate = 1
+    fireEvent.loadedMetadata(regenerated)
+    expect(regenerated.playbackRate).toBe(0.8)
   })
 
   it('treats TTS failure as technical and still allows progression', async () => {

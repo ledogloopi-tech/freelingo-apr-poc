@@ -1,5 +1,7 @@
 import { Button } from '@/components/ui/button'
 
+const MODEL_PLAYBACK_RATE = 0.8
+
 export type AprModelAudioStatus =
   | 'not_requested'
   | 'requesting'
@@ -81,6 +83,11 @@ export function AprModelAudio({ state, disclosure, onGenerate }: Props) {
           <audio
             controls
             preload="metadata"
+            onLoadedMetadata={({ currentTarget: audio }) => {
+              audio.defaultPlaybackRate = MODEL_PLAYBACK_RATE
+              audio.playbackRate = MODEL_PLAYBACK_RATE
+              audio.preservesPitch = true
+            }}
             src={state.objectUrl}
             aria-label="Escuchar el modelo"
           />
