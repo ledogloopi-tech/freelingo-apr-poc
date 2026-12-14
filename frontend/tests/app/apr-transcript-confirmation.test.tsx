@@ -1,3 +1,5 @@
+import { act } from '@testing-library/react'
+import { day9Manifest, endpoint } from './apr-day9-fixtures'
 import { StrictMode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +9,7 @@ const { mockApiFetch, recorderConfig } = vi.hoisted(() => ({
   recorderConfig: { nextMimeType: 'audio/webm' },
 }))
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/api', () => ({ apiFetch: mockApiFetch }))
 vi.mock('@/components/apr/AprAudioRecorder', () => ({
   AprAudioRecorder: ({
@@ -35,15 +38,13 @@ vi.mock('@/components/apr/AprAudioRecorder', () => ({
         })
       }}
     >
-      {hasOriginalAttempt ? 'Record another attempt' : 'Start recording'}
+      {hasOriginalAttempt ? 'Grabar otro intento' : 'Comenzar grabación'}
     </button>
   ),
 }))
 
 import { AprLessonPlayer } from '@/components/apr/AprLessonPlayer'
 
-const endpoint =
-  '/api/apr/modules/primeira-conexao/lessons/enter-the-connection'
 const forbiddenEndpointPattern =
   /\/api\/(stt|tts|conversation|conversations|assessment|progress|billing|llm)/
 
@@ -62,102 +63,39 @@ function jsonResponse(data: unknown, status = 200) {
   })
 }
 
-const manifest = {
-  lesson_id: 'APR-R1-RM-01-L01-TECH',
-  module_id: 'APR-R1-RM-01',
-  version: '0.4.0-technical-placeholder',
-  title: 'Enter the Connection',
-  internal_title: 'Lesson Player Technical Demonstration',
-  content_status: 'technical-placeholder',
-  authorized_for_pilot: false,
-  authorized_for_public_release: false,
-  estimated_minutes: 5,
-  current_step_count: 5,
-  steps: [
-    {
-      step_id: 'orientation',
-      step_type: 'orientation',
-      title: 'Orientation',
-      body: 'Technical placeholder lesson.',
-      required: true,
-    },
-    {
-      step_id: 'information',
-      step_type: 'information',
-      title: 'Information',
-      body: 'Info.',
-      required: true,
-    },
-    {
-      step_id: 'interface-choice',
-      step_type: 'single_choice',
-      title: 'Single-choice interaction',
-      body: 'Choice.',
-      required: true,
-      options: [{ option_id: 'ok', label: 'OK', feedback: 'Fixed feedback.' }],
-    },
-    {
-      step_id: 'microphone-capture',
-      step_type: 'recording',
-      title: 'Microphone capture',
-      body: 'Record. This does not assess Portuguese capability.',
-      required: true,
-      prompt: 'Session-only until transcription is requested.',
-      max_seconds: 10,
-      allow_retry: true,
-      preserve_original: true,
-      storage_status: 'session-only',
-      transcription_language: 'pt',
-      transcription_mode: 'on-demand',
-      requires_learner_confirmation: true,
-      transcript_storage_status: 'session-only',
-      transcript_authorized_as_evidence: false,
-      model_audio_id: 'APR-R1-RM-01-L01-MODEL-TECH',
-      model_audio_mode: 'on-demand',
-      model_audio_language: 'pt-BR',
-      model_audio_source: 'generated-technical-placeholder',
-      model_audio_storage_status: 'session-only',
-      model_audio_authorized_as_final_content: false,
-      model_audio_required: false,
-    },
-    {
-      step_id: 'technical-reflection',
-      step_type: 'reflection',
-      title: 'Reflection',
-      body: 'Reflect.',
-      required: false,
-      prompt: 'Note?',
-      max_characters: 50,
-    },
-  ],
-}
+const manifest = day9Manifest()
 
 async function renderAtRecordingStep(options: { strict?: boolean } = {}) {
-  mockApiFetch.mockResolvedValueOnce(jsonResponse(manifest))
-  if (options.strict) mockApiFetch.mockResolvedValueOnce(jsonResponse(manifest))
+  mockApiFetch.mockImplementation((url) =>
+    url === endpoint
+      ? Promise.resolve(jsonResponse(manifest))
+      : Promise.reject(new Error('Unexpected request'))
+  )
   const ui = <AprLessonPlayer endpoint={endpoint} />
   const result = render(options.strict ? <StrictMode>{ui}</StrictMode> : ui)
-  await screen.findByText('Orientation')
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  fireEvent.click(screen.getByLabelText('OK'))
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  await screen.findByText('Entrar en la conexión')
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+  fireEvent.click(
+    screen.getByLabelText('Comparte algo verdadero y termina con E você?')
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
   return result
 }
 
 function captureOriginal() {
-  fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
 }
 
 function captureRetry(mimeType = 'audio/webm') {
   recorderConfig.nextMimeType = mimeType
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Record another attempt' })
-  )
+  fireEvent.click(screen.getByRole('button', { name: 'Grabar otro intento' }))
 }
 
 function generateButtons() {
-  return screen.getAllByRole('button', { name: /Generate.*transcript draft/ })
+  return screen.getAllByRole('button', {
+    name: /Solicitar transcripción|Generar otra transcripción/,
+  })
 }
 
 function generateOriginal() {
@@ -205,7 +143,7 @@ describe('APR transcript confirmation', () => {
     expect(url).not.toBe('/api/stt')
     expect(options.headers).toBeUndefined()
     expectNoForbiddenCalls()
-    await screen.findByText('Machine-generated transcript draft')
+    await screen.findByText('Borrador automático')
   })
 
   it('sends original FormData with the selected Blob and known MIME filename', async () => {
@@ -253,9 +191,7 @@ describe('APR transcript confirmation', () => {
     generateOriginal()
 
     expect(mockApiFetch).toHaveBeenCalledTimes(2)
-    expect(
-      screen.getByText(/Generating transcript draft for Original attempt/)
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Generando la transcripción/)).toBeInTheDocument()
     pending.resolve(jsonResponse({ draft_text: 'one request' }))
     await screen.findByDisplayValue('one request')
   })
@@ -267,29 +203,29 @@ describe('APR transcript confirmation', () => {
       jsonResponse({ draft_text: 'rascunho da máquina' })
     )
     generateOriginal()
-    await screen.findByText('Machine-generated transcript draft')
+    await screen.findByText('Borrador automático')
 
-    const textarea = screen.getByLabelText('Reviewed transcript correction')
+    const textarea = screen.getByLabelText('Texto revisado')
     expect(textarea).toHaveValue('rascunho da máquina')
     fireEvent.change(textarea, { target: { value: '   ' } })
     fireEvent.click(
-      screen.getByRole('button', { name: 'Confirm reviewed transcript' })
+      screen.getByRole('button', { name: 'Confirmar este texto' })
     )
     expect(
-      screen.getByText('Enter a reviewed transcript before confirming.')
+      screen.getByText('Escribe el texto revisado antes de confirmar.')
     ).toBeInTheDocument()
 
     fireEvent.change(textarea, { target: { value: 'fala revisada' } })
     expect(screen.getAllByText('rascunho da máquina').length).toBeGreaterThan(0)
     fireEvent.click(
-      screen.getByRole('button', { name: 'Confirm reviewed transcript' })
+      screen.getByRole('button', { name: 'Confirmar este texto' })
     )
-    expect(screen.getByText('Learner-confirmed transcript')).toBeInTheDocument()
+    expect(screen.getByText('Texto confirmado por ti')).toBeInTheDocument()
     expect(screen.getAllByText('fala revisada').length).toBeGreaterThan(0)
 
     fireEvent.change(textarea, { target: { value: 'fala reconfirmada' } })
     fireEvent.click(
-      screen.getByRole('button', { name: 'Confirm reviewed transcript' })
+      screen.getByRole('button', { name: 'Confirmar este texto' })
     )
     expect(screen.getAllByText('fala reconfirmada').length).toBeGreaterThan(0)
     expect(screen.queryByText('fala revisada')).not.toBeInTheDocument()
@@ -304,27 +240,27 @@ describe('APR transcript confirmation', () => {
     )
     generateOriginal()
     await screen.findByDisplayValue('draft one')
-    const textarea = screen.getByLabelText('Reviewed transcript correction')
+    const textarea = screen.getByLabelText('Texto revisado')
     fireEvent.change(textarea, { target: { value: 'confirmed one' } })
     fireEvent.click(
-      screen.getByRole('button', { name: 'Confirm reviewed transcript' })
+      screen.getByRole('button', { name: 'Confirmar este texto' })
     )
     expect(screen.getAllByText('confirmed one').length).toBeGreaterThan(0)
 
     mockApiFetch.mockReturnValueOnce(pending.promise)
     fireEvent.click(
-      screen.getByRole('button', { name: 'Generate a new transcript draft' })
+      screen.getByRole('button', { name: 'Generar otra transcripción' })
     )
     expect(textarea).toBeDisabled()
     expect(
-      screen.getByRole('button', { name: 'Confirm reviewed transcript' })
+      screen.getByRole('button', { name: 'Confirmar este texto' })
     ).toBeDisabled()
     pending.resolve(jsonResponse({ draft_text: 'draft two' }))
 
     await screen.findByDisplayValue('draft two')
     expect(screen.queryByText('confirmed one')).not.toBeInTheDocument()
     expect(
-      screen.getByLabelText('Original attempt playback')
+      screen.getByLabelText('Escuchar la primera grabación')
     ).toBeInTheDocument()
   })
 
@@ -345,9 +281,11 @@ describe('APR transcript confirmation', () => {
     expect(screen.getAllByText('original draft').length).toBeGreaterThan(0)
     expect(screen.queryByText('retry draft')).not.toBeInTheDocument()
     expect(
-      screen.getByLabelText('Original attempt playback')
+      screen.getByLabelText('Escuchar la primera grabación')
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Latest retry playback')).toBeInTheDocument()
+    expect(
+      screen.getByLabelText('Escuchar el último intento')
+    ).toBeInTheDocument()
   })
 
   it('preserves transcripts through Back/Continue and cancelled Restart, then clears them on confirmed Restart', async () => {
@@ -357,19 +295,19 @@ describe('APR transcript confirmation', () => {
     generateOriginal()
     await screen.findByDisplayValue('keep me')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    await screen.findByText('Reflection')
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByText('Reflexiona')
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
     expect(screen.getAllByText('keep me').length).toBeGreaterThan(0)
 
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
     expect(screen.getAllByText('keep me').length).toBeGreaterThan(0)
 
     vi.spyOn(window, 'confirm').mockReturnValueOnce(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
     expect(screen.queryByText('keep me')).not.toBeInTheDocument()
-    expect(screen.getByText('Orientation')).toBeInTheDocument()
+    expect(screen.getByText('Entrar en la conexión')).toBeInTheDocument()
   })
 
   it('ignores stale retry responses after retry replacement', async () => {
@@ -380,7 +318,9 @@ describe('APR transcript confirmation', () => {
     mockApiFetch.mockReturnValueOnce(stale.promise)
     generateRetry()
     captureRetry('audio/webm')
-    stale.resolve(jsonResponse({ draft_text: 'stale retry' }))
+    await act(async () => {
+      stale.resolve(jsonResponse({ draft_text: 'stale retry' }))
+    })
     await waitFor(() =>
       expect(screen.queryByText('stale retry')).not.toBeInTheDocument()
     )
@@ -393,8 +333,10 @@ describe('APR transcript confirmation', () => {
     mockApiFetch.mockReturnValueOnce(afterRestart.promise)
     generateOriginal()
     vi.spyOn(window, 'confirm').mockReturnValueOnce(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
-    afterRestart.resolve(jsonResponse({ draft_text: 'after restart' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }))
+    await act(async () => {
+      afterRestart.resolve(jsonResponse({ draft_text: 'after restart' }))
+    })
     await waitFor(() =>
       expect(screen.queryByText('after restart')).not.toBeInTheDocument()
     )
@@ -406,7 +348,9 @@ describe('APR transcript confirmation', () => {
     mockApiFetch.mockReturnValueOnce(afterUnmount.promise)
     generateOriginal()
     unmount()
-    afterUnmount.resolve(jsonResponse({ draft_text: 'after unmount' }))
+    await act(async () => {
+      afterUnmount.resolve(jsonResponse({ draft_text: 'after unmount' }))
+    })
     await waitFor(() =>
       expect(screen.queryByText('after unmount')).not.toBeInTheDocument()
     )
@@ -428,37 +372,31 @@ describe('APR transcript confirmation', () => {
     mockApiFetch.mockResolvedValueOnce(new Response('{}', { status: 502 }))
     generateOriginal()
     await screen.findByText(
-      'APR could not generate a transcript draft. This is a technical transcription issue, not a language result.'
+      'No pudimos generar la transcripción. Esto es un problema técnico, no un resultado sobre tu portugués.'
     )
     expect(
-      screen.getByLabelText('Original attempt playback')
+      screen.getByLabelText('Escuchar la primera grabación')
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() =>
-      expect(screen.getByText('Reflection')).toBeInTheDocument()
+      expect(screen.getByText('Reflexiona')).toBeInTheDocument()
     )
   })
 
   it('requires only original audio for Continue and keeps completion non-academic', async () => {
     await renderAtRecordingStep()
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(
       screen.getByText(
-        'Create one technical microphone recording before continuing.'
+        'Graba un primer intento o completa la práctica escrita antes de continuar.'
       )
     ).toBeInTheDocument()
     captureOriginal()
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    await screen.findByText('Reflection')
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(
-      screen.getAllByText('Session-only technical summary')[0]
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'You reached the end of this technical prototype. This summary describes browser-session activity only. It is not lesson completion, Progress, Evidence, a score, or a language result.'
-      )
-    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByText('Reflexiona')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getAllByText('Tu práctica de hoy')[0]).toBeInTheDocument()
+    expect(screen.getByText(/Esto no genera una nota/)).toBeInTheDocument()
     expect(
       screen.queryByText(/CEFR|fluency|grade|XP|streak|pronunciation result/i)
     ).not.toBeInTheDocument()

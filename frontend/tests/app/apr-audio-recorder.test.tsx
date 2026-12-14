@@ -102,7 +102,9 @@ describe('AprAudioRecorder', () => {
     nextRecorderMimeType = 'audio/webm'
     autoStopOnStop = true
     MockMediaRecorder.instances = []
-    MockMediaRecorder.isTypeSupported.mockClear()
+    MockMediaRecorder.isTypeSupported
+      .mockReset()
+      .mockImplementation((type) => type === 'audio/webm')
   })
 
   afterEach(() => {
@@ -118,7 +120,7 @@ describe('AprAudioRecorder', () => {
     expect(getUserMedia).not.toHaveBeenCalled()
     expect(MockMediaRecorder.instances).toHaveLength(0)
     expect(
-      screen.getByRole('button', { name: 'Start recording' })
+      screen.getByRole('button', { name: 'Comenzar grabación' })
     ).toBeDefined()
   })
 
@@ -127,14 +129,14 @@ describe('AprAudioRecorder', () => {
     const { getUserMedia, stop } = setupMedia()
     renderRecorder(onCapture)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
 
     await waitFor(() =>
       expect(getUserMedia).toHaveBeenCalledWith({ audio: true })
     )
-    expect(await screen.findByText(/Recording status: recording/)).toBeDefined()
+    expect(await screen.findByText(/Grabando tu práctica/)).toBeDefined()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Detener grabación' }))
 
     await waitFor(() => expect(onCapture).toHaveBeenCalledTimes(1))
     expect(onCapture.mock.calls[0][0].blob.size).toBeGreaterThan(0)
@@ -147,7 +149,7 @@ describe('AprAudioRecorder', () => {
     const { pending, stop, stream } = setupMedia({ deferred: true })
     const { unmount } = renderRecorder(onCapture)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
     unmount()
 
     await act(async () => {
@@ -164,8 +166,8 @@ describe('AprAudioRecorder', () => {
     const { stop } = setupMedia()
     const { unmount } = renderRecorder(onCapture)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
-    await screen.findByText(/Recording status: recording/)
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    await screen.findByText(/Grabando tu práctica/)
     const recorder = MockMediaRecorder.instances[0]
 
     unmount()
@@ -182,10 +184,10 @@ describe('AprAudioRecorder', () => {
     setupMedia()
     const { unmount } = renderRecorder(onCapture)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
-    await screen.findByText(/Recording status: recording/)
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    await screen.findByText(/Grabando tu práctica/)
     const recorder = MockMediaRecorder.instances[0]
-    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Detener grabación' }))
 
     unmount()
     recorder.emitStop()
@@ -198,12 +200,12 @@ describe('AprAudioRecorder', () => {
     setupMedia()
     renderRecorder(onCapture)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
-    await screen.findByText(/Recording status: recording/)
-    MockMediaRecorder.instances[0].emitErrorThenStop()
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    await screen.findByText(/Grabando tu práctica/)
+    act(() => MockMediaRecorder.instances[0].emitErrorThenStop())
 
     expect(
-      await screen.findByText(/A technical microphone error occurred/)
+      await screen.findByText(/No pudimos usar el micrófono/)
     ).toBeDefined()
     expect(onCapture).not.toHaveBeenCalled()
   })
@@ -211,7 +213,7 @@ describe('AprAudioRecorder', () => {
   it('blocks rapid repeated Start activation synchronously', async () => {
     const { getUserMedia, pending, stream } = setupMedia({ deferred: true })
     renderRecorder()
-    const start = screen.getByRole('button', { name: 'Start recording' })
+    const start = screen.getByRole('button', { name: 'Comenzar grabación' })
 
     fireEvent.click(start)
     fireEvent.click(start)
@@ -234,9 +236,9 @@ describe('AprAudioRecorder', () => {
     })
     vi.stubGlobal('MediaRecorder', MockMediaRecorder)
     const { unmount } = renderRecorder()
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
     expect(
-      await screen.findByText(/Microphone access was not granted/)
+      await screen.findByText(/No pudimos usar el micrófono/)
     ).toBeDefined()
     unmount()
     cleanup()
@@ -249,16 +251,18 @@ describe('AprAudioRecorder', () => {
       value: { getUserMedia: noDevice },
     })
     renderRecorder()
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
-    expect(await screen.findByText(/No microphone was detected/)).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    expect(
+      await screen.findByText(/No pudimos usar el micrófono/)
+    ).toBeDefined()
     unmount()
     cleanup()
 
     vi.stubGlobal('MediaRecorder', undefined)
     renderRecorder()
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
     expect(
-      await screen.findByText(/This browser cannot record audio/)
+      await screen.findByText(/No pudimos usar el micrófono/)
     ).toBeDefined()
     unmount()
     cleanup()
@@ -267,11 +271,11 @@ describe('AprAudioRecorder', () => {
     setupMedia()
     vi.stubGlobal('MediaRecorder', MockMediaRecorder)
     renderRecorder()
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
-    await screen.findByText(/Recording status: recording/)
-    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    await screen.findByText(/Grabando tu práctica/)
+    fireEvent.click(screen.getByRole('button', { name: 'Detener grabación' }))
     expect(
-      await screen.findByText(/No usable audio was captured/)
+      await screen.findByText(/No pudimos usar el micrófono/)
     ).toBeDefined()
   })
 
@@ -281,11 +285,15 @@ describe('AprAudioRecorder', () => {
     const { stop } = setupMedia()
     const { unmount } = renderRecorder(onCapture)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
     await act(async () => {})
-    expect(screen.getByText(/Recording status: recording/)).toBeDefined()
+    expect(screen.getByText(/Grabando tu práctica/)).toBeDefined()
     act(() => {
-      vi.advanceTimersByTime(10_000)
+      vi.advanceTimersByTime(9999)
+    })
+    expect(onCapture).not.toHaveBeenCalled()
+    act(() => {
+      vi.advanceTimersByTime(1)
     })
 
     expect(onCapture).toHaveBeenCalledTimes(1)
@@ -302,9 +310,9 @@ describe('AprAudioRecorder', () => {
     setupMedia()
     renderRecorder(onCapture)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
-    await screen.findByText(/Recording status: recording/)
-    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    await screen.findByText(/Grabando tu práctica/)
+    fireEvent.click(screen.getByRole('button', { name: 'Detener grabación' }))
 
     expect(onCapture).toHaveBeenCalledTimes(1)
     expect(onCapture.mock.calls[0][0].blob.type).toBe('audio/mp4')
@@ -319,9 +327,9 @@ describe('AprAudioRecorder', () => {
     setupMedia()
     renderRecorder(onCapture)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }))
-    await screen.findByText(/Recording status: recording/)
-    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Comenzar grabación' }))
+    await screen.findByText(/Grabando tu práctica/)
+    fireEvent.click(screen.getByRole('button', { name: 'Detener grabación' }))
 
     expect(onCapture).toHaveBeenCalledTimes(1)
     expect(onCapture.mock.calls[0][0].blob.type).toBe('')

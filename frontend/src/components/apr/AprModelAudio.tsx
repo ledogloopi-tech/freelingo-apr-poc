@@ -1,5 +1,7 @@
 import { Button } from '@/components/ui/button'
 
+const MODEL_PLAYBACK_RATE = 0.8
+
 export type AprModelAudioStatus =
   | 'not_requested'
   | 'requesting'
@@ -34,19 +36,11 @@ export function createEmptyModelAudioState(): AprModelAudioState {
 
 type Props = {
   state: AprModelAudioState
-  modelAudioId: string
-  intendedLanguage: string
-  isRequired: boolean
+  disclosure: string
   onGenerate: () => void
 }
 
-export function AprModelAudio({
-  state,
-  modelAudioId,
-  intendedLanguage,
-  isRequired,
-  onGenerate,
-}: Props) {
+export function AprModelAudio({ state, disclosure, onGenerate }: Props) {
   const isRequesting = state.status === 'requesting'
   const hasAudio = state.status === 'ready' && state.objectUrl
 
@@ -56,70 +50,47 @@ export function AprModelAudio({
       aria-labelledby="apr-model-audio-heading"
     >
       <h3 id="apr-model-audio-heading" className="font-medium">
-        Technical model audio
+        Modelo de audio
       </h3>
+      <p className="text-muted-foreground text-sm">{disclosure}</p>
       <p className="text-muted-foreground text-sm">
-        This is generated technical model audio for the APR proof of concept. It
-        is not approved final human-recorded Academy audio, not a pronunciation
-        standard, not a pronunciation judgment, and not academic evidence.
-      </p>
-      <p className="text-muted-foreground text-sm">
-        When you request model audio, APR sends only the approved model-audio
-        identifier to the APR backend. The backend resolves the controlled
-        technical text and uses the configured text-to-speech service. APR does
-        not save the generated audio in its database during this proof of
-        concept.
-      </p>
-      <p className="text-muted-foreground text-sm">
-        Intended content language: {intendedLanguage}. Generated provider voice
-        and accent are temporary and provider-dependent, not verified Brazilian
-        Portuguese. Model audio is {isRequired ? 'required' : 'optional'} and
-        remains session-only.
+        Puedes continuar sin escucharlo.
       </p>
       <Button type="button" onClick={onGenerate} disabled={isRequesting}>
         {hasAudio
-          ? 'Generate new technical audio'
-          : 'Generate technical model audio'}
+          ? 'Generar de nuevo audio temporal'
+          : 'Escuchar audio temporal'}
       </Button>
       {isRequesting && (
         <p role="status" aria-live="polite" className="text-sm">
-          Generating technical model audio. Learner recording playback remains
-          available.
+          Generando audio temporal. Puedes continuar si no está disponible.
         </p>
       )}
       {state.status === 'technical_error' && (
         <div role="alert" className="space-y-2 text-sm">
           <p>
-            APR could not generate technical model audio. This is a technical
-            audio issue, not a language result.
+            No pudimos generar el audio temporal. Esto es un problema técnico,
+            no un resultado sobre tu portugués.
           </p>
           <Button type="button" variant="outline" onClick={onGenerate}>
-            Retry technical model audio
+            Intentar audio temporal de nuevo
           </Button>
         </div>
       )}
       {hasAudio && (
         <div className="space-y-2 rounded-md border p-3 text-sm">
-          <p className="font-medium">
-            Generated technical model audio playback
-          </p>
+          <p className="font-medium">Escuchar el modelo</p>
           <audio
             controls
             preload="metadata"
+            onLoadedMetadata={({ currentTarget: audio }) => {
+              audio.defaultPlaybackRate = MODEL_PLAYBACK_RATE
+              audio.playbackRate = MODEL_PLAYBACK_RATE
+              audio.preservesPitch = true
+            }}
             src={state.objectUrl}
-            aria-label="Generated technical model audio playback"
+            aria-label="Escuchar el modelo"
           />
-          <p>Model-audio id: {modelAudioId}</p>
-          <p>Technical status: {state.metadata?.status}</p>
-          <p>Intended language: {state.metadata?.language}</p>
-          <p>
-            Actual MIME type:{' '}
-            {state.mimeType === 'unknown' ? 'Unknown' : state.mimeType}
-          </p>
-          <p>Approximate size: {state.byteSize} bytes.</p>
-          <p>
-            Generated provider voice/accent is temporary and provider-dependent.
-          </p>
         </div>
       )}
     </section>

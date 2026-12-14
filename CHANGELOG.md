@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased (internal APR preview)
+
+### Fixed
+
+- Primeira Conexão no longer corrects valid preference phrases such as `Gosto muito de música`. Ambiguous phrases receive neutral guidance.
+- The internal lesson now shows learner-facing Spanish instead of raw recording and audio details. Restored recording, transcription, retry, and cleanup checks; fixed valid responses being ignored after a development-mode remount.
+
 ## [1.8.24] - 2026-07-10
 
 ### Changed

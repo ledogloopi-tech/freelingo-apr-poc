@@ -5,6 +5,8 @@
 > Canonical project version. Update this file when bumping.
 > Full history in [CHANGELOG.md](../CHANGELOG.md).
 
+The internal APR Day 9 draft does not change the platform release version. Internal changes are listed under **Unreleased (internal APR preview)**.
+
 ## Sync rule
 
 When bumping the version, update these locations in sync:

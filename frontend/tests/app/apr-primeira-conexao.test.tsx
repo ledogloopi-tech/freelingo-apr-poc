@@ -6,7 +6,6 @@ const { mockApiFetch, mockPush } = vi.hoisted(() => ({
   mockPush: vi.fn(),
 }))
 
-
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
@@ -64,96 +63,48 @@ describe('AprPrimeiraConexaoPage', () => {
     useAuthStore.setState({ accessToken: null, user: null })
   })
 
-  it('renders loading, title, and technical boundary metadata', async () => {
+  it('shows the private practice link only after the module API succeeds', async () => {
     mockApiFetch.mockResolvedValueOnce(
-      jsonResponse({
-        module_id: 'APR-R1-RM-01',
-        title: 'Primeira Conexão',
-        status: 'technical-boundary-only',
-        target_language: 'pt-BR',
-        bridge_language: 'es',
-        authorized_for_pilot: false,
-        authorized_for_public_release: false,
-      })
+      jsonResponse({ status: 'internal-instructional-vertical-slice' })
     )
-
     render(<AprPrimeiraConexaoPage />)
-
-    expect(screen.getByRole('status').textContent).toContain(
-      'Loading APR technical boundary metadata'
-    )
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando la práctica')
     expect(
-      screen.getByText('Academia Português Reconectado')
-    ).toBeDefined()
-    expect(screen.getByText('Technical proof of concept')).toBeDefined()
-
-    await waitFor(() =>
-      expect(mockApiFetch).toHaveBeenCalledWith(
-        '/api/apr/modules/primeira-conexao'
+      screen.queryByRole('link', { name: 'Empezar la práctica' })
+    ).toBeNull()
+    expect(
+      await screen.findByRole('link', { name: 'Empezar la práctica' })
+    ).toHaveAttribute(
+      'href',
+      '/apr/primeira-conexao/lessons/enter-the-connection'
+    )
+    expect(mockApiFetch.mock.calls.map(([url]) => url)).toEqual([
+      '/api/apr/modules/primeira-conexao',
+    ])
+    expect(
+      screen.queryByText(
+        /internal-instructional-vertical-slice|XP earned|streak count|CEFR result|fluent/i
       )
-    )
-    expect(screen.getByText('technical-boundary-only')).toBeDefined()
-    expect(screen.getByText('Brazilian Portuguese: pt-BR')).toBeDefined()
-    expect(screen.getByText('Spanish bridge language: es')).toBeDefined()
-    expect(screen.getByText('No CEFR placement')).toBeDefined()
-    expect(screen.getByText('No XP or streak dependency')).toBeDefined()
-    expect(screen.getByText('No AI-generated curriculum')).toBeDefined()
-    expect(
-      screen.getByText('Not authorized for pilot or public release')
-    ).toBeDefined()
+    ).toBeNull()
   })
 
-  it('shows the disabled environment message when the backend returns 404', async () => {
-    mockApiFetch.mockResolvedValueOnce(jsonResponse({}, 404))
-
-    render(<AprPrimeiraConexaoPage />)
-
-    const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe(
-      'The APR technical proof of concept is disabled in this environment.'
-    )
-  })
-
-  it('shows a technical API error without blaming the learner', async () => {
-    mockApiFetch.mockResolvedValueOnce(jsonResponse({}, 500))
-
-    render(<AprPrimeiraConexaoPage />)
-
-    const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain(
-      'Technical error loading APR module metadata'
-    )
-    expect(alert.textContent?.toLowerCase()).not.toContain('learner failed')
-  })
-
-  it('does not display XP, streaks, CEFR results, or fluency claims', async () => {
-    mockApiFetch.mockResolvedValueOnce(
-      jsonResponse({
-        module_id: 'APR-R1-RM-01',
-        title: 'Primeira Conexão',
-        status: 'technical-boundary-only',
-        target_language: 'pt-BR',
-        bridge_language: 'es',
-        authorized_for_pilot: false,
-        authorized_for_public_release: false,
-      })
-    )
-
-    render(<AprPrimeiraConexaoPage />)
-
-    await screen.findByText('technical-boundary-only')
-
-    expect(screen.queryByText(/XP earned/i)).toBeNull()
-    expect(screen.queryByText(/streak count/i)).toBeNull()
-    expect(screen.queryByText(/CEFR result/i)).toBeNull()
-    expect(screen.queryByText(/fluent/i)).toBeNull()
-  })
+  it.each([
+    [404, 'Esta práctica no está disponible en este momento.'],
+    [500, 'No pudimos abrir la práctica. Intenta de nuevo más tarde.'],
+  ])(
+    'shows a learner-facing error without exposing HTTP %s',
+    async (status, message) => {
+      mockApiFetch.mockResolvedValueOnce(jsonResponse({}, status))
+      render(<AprPrimeiraConexaoPage />)
+      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+      expect(
+        screen.queryByRole('link', { name: 'Empezar la práctica' })
+      ).toBeNull()
+    }
+  )
 
   it('redirects unauthenticated APR users to login', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValueOnce(jsonResponse({}, 401))
-    )
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({}, 401)))
 
     render(
       <AprLayout>
